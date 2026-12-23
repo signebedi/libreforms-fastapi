@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from datetime import datetime
 
@@ -199,9 +200,35 @@ def write_docs(docs_path, content, scrub_unsafe=False):
 
 
 
+def prefix_heading_ids(html_content:str, id_prefix:str):
+    """
+    Prefix the id of every heading, and the in-page links that point at one.
+
+    Heading ids are derived from text that administrators write, so without a prefix a
+    heading like "Theme toggle" takes the id of the page's own theme button. Links to
+    anything other than a heading in this content are left alone.
+
+    Args:
+        html_content (str): Rendered HTML, with double-quoted attributes.
+        id_prefix (str): Prepended to each heading id.
+    """
+    heading_id = re.compile(r'(<h[1-6]\b[^>]*?\sid=")([^"]+)(")')
+    in_page_link = re.compile(r'(<a\b[^>]*?\shref="#)([^"]+)(")')
+
+    heading_ids = {match.group(2) for match in heading_id.finditer(html_content)}
+
+    html_content = heading_id.sub(rf'\g<1>{id_prefix}\g<2>\g<3>', html_content)
+
+    return in_page_link.sub(
+        lambda match: f"{match[1]}{id_prefix}{match[2]}{match[3]}" if match[2] in heading_ids else match[0],
+        html_content,
+    )
+
+
 def render_markdown_content(
     markdown_str:str, 
     scrub_unsafe:bool = True, 
+    id_prefix:str = "content-",
 ):
     """
     Render markdown strings as HTML
@@ -209,6 +236,8 @@ def render_markdown_content(
     Args:
         markdown_str (str): Markdown text to be rendered as HTML.
         scrub_unsafe (bool): If True, scrub unsafe HTML patterns from the content.
+        id_prefix (str): Prepended to heading ids. Give each place on a page that renders 
+            markdown its own prefix, so their headings cannot share an id.
     
     """
     try:
@@ -220,8 +249,7 @@ def render_markdown_content(
             # Restore special chars, see https://github.com/matthiask/html-sanitizer/issues/46
             markdown_str = markdown_str.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">") 
 
-
-        return markdown_str
+        return prefix_heading_ids(markdown_str, id_prefix)
 
     except Exception as e:
         raise e

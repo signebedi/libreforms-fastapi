@@ -461,7 +461,7 @@
         </div>
         <div class="offcanvas-body">
 
-            {{ render_markdown_content(config['PRIVACY_MESSAGE']) | safe }}
+            {{ render_markdown_content(config['PRIVACY_MESSAGE'], id_prefix='privacy-panel-') | safe }}
 
             <p>By continuing to use this site, you agree to abide by the terms of this privacy policy.</p>
         </div>
